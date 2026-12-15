@@ -94,9 +94,27 @@ tr.done td { color: var(--muted); }
 td.actions { white-space: nowrap; text-align: right; }
 td .sub { display: block; font-size: 0.8rem; color: var(--muted); }
 #list td { padding-top: 6px; padding-bottom: 6px; }
+td:first-child { white-space: nowrap; }
+td .mobile-only { display: none; }
+.table-wrap { overflow-x: auto; }
 
 footer { margin-top: 24px; text-align: center; }
 
 @media (max-width: 640px) {
-  th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { display: none; }
+  body { padding: 12px 8px 32px; }
+  .card { padding: 12px; }
+  th, td { padding: 6px 4px; }
+  .pill { font-size: 0.75rem; padding: 2px 8px; white-space: normal; }
+  /* My servers: keep Server, In (with the wipe time under it), Status, actions */
+  #servers th:nth-child(2), #servers td:nth-child(2),
+  #servers th:nth-child(3), #servers td:nth-child(3),
+  #servers th:nth-child(4), #servers td:nth-child(4),
+  /* All servers: keep Server, In, Status, Track */
+  #list th:nth-child(2), #list td:nth-child(2),
+  #list th:nth-child(3), #list td:nth-child(3),
+  #list th:nth-child(4), #list td:nth-child(4),
+  #list th:nth-child(5), #list td:nth-child(5) { display: none; }
+  td .mobile-only { display: block; }
+  .wide-only { display: none; }
+  button.track { font-size: 1.2rem; padding: 2px 8px; }
 }

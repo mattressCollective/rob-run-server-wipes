@@ -34,6 +34,8 @@
     weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   });
   const fmtWhen = (ts) => dateFmt.format(ts);
+  const shortFmt = new Intl.DateTimeFormat(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const fmtShort = (ts) => shortFmt.format(ts); // phone layout, under the countdown
   const fmtUtc = (ts) => new Date(ts).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
   function fmtDur(ms) {
@@ -248,7 +250,10 @@
       if (s.state === 'ok') {
         const when = cell(fmtWhen(s.wipe), 'num');
         when.title = fmtUtc(s.wipe);
-        tr.append(cell('', 'num lifetime'), when, cell('', 'num until'));
+        const until = cell('', 'num until');
+        until.innerHTML = '<span class="cd"></span><span class="sub mobile-only"></span>';
+        until.lastChild.textContent = fmtShort(s.wipe);
+        tr.append(cell('', 'num lifetime'), when, until);
       } else {
         tr.append(cell('—'), cell('—'), cell('—'));
       }
@@ -324,7 +329,7 @@
         const w = wipeState(s.wipe, now);
         tr.classList.toggle('done', w.done);
         tr.querySelector('.lifetime').textContent = fmtDur(Math.min(now, s.wipe) - s.opened);
-        tr.querySelector('.until').textContent = now < s.wipe ? fmtDur(s.wipe - now) : `${fmtAgo(s.wipe, now)}`;
+        tr.querySelector('.until .cd').textContent = now < s.wipe ? fmtDur(s.wipe - now) : fmtAgo(s.wipe, now);
         pill.className = `pill ${w.cls}`;
         pill.textContent = w.label;
         if (!w.done && (!soonest || s.wipe < soonest.wipe)) soonest = s;
@@ -524,10 +529,16 @@
       btn.className = 'link track';
       act.append(btn);
 
+      const inCell = cell(now < s.wipe ? fmtDurMin(s.wipe - now) : fmtAgo(s.wipe, now), 'num');
+      const inSub = document.createElement('span');
+      inSub.className = 'sub mobile-only';
+      inSub.textContent = fmtShort(s.wipe);
+      inCell.append(inSub);
+
       tr.append(
         id, cell(s.name ?? '—'), cell(TYPE_LABEL[s.type] ?? s.type ?? '—'),
         cell(fmtDurMin(Math.min(now, s.wipe) - s.opened), 'num'), when,
-        cell(now < s.wipe ? fmtDurMin(s.wipe - now) : fmtAgo(s.wipe, now), 'num'), st, act,
+        inCell, st, act,
       );
       return tr;
     }));
@@ -539,7 +550,7 @@
     for (const btn of document.querySelectorAll('#list button.track')) {
       const tracked = Boolean(findServer(btn.closest('tr').dataset.id));
       btn.disabled = tracked;
-      btn.textContent = tracked ? '✓ Tracking' : '+ Track';
+      btn.innerHTML = tracked ? '✓<span class="wide-only"> Tracking</span>' : '+<span class="wide-only"> Track</span>';
       btn.title = tracked ? 'In My servers' : 'Add to My servers';
     }
   }

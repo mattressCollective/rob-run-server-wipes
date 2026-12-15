@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROB RUN servers &amp; wipes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>ROB RUN servers &amp; wipes</h1>
+    <p class="muted">Times shown in your local time zone (<span id="tz"></span>).</p>
+  </header>
+
+  <main>
+    <section class="card" id="status-card">
+      <h2>Game status</h2>
+      <div id="status" class="status">
+        <span class="pill pill-muted">Loading…</span>
+      </div>
+      <p class="muted small" id="status-meta"></p>
+    </section>
+
+    <section class="card">
+      <h2>Next fresh servers</h2>
+      <div class="fresh">
+        <div class="fresh-item">
+          <div class="fresh-region">EU</div>
+          <div class="fresh-when" id="fresh-eu-when"></div>
+          <div class="countdown" id="fresh-eu-in"></div>
+          <div class="muted small">Daily at 17:00 UTC</div>
+        </div>
+        <div class="fresh-item">
+          <div class="fresh-region">East US</div>
+          <div class="fresh-when" id="fresh-us-when"></div>
+          <div class="countdown" id="fresh-us-in"></div>
+          <div class="muted small">Daily at 20:00 New York time</div>
+        </div>
+      </div>
+      <p class="muted small">
+        At least one fresh server opens per region per day; Kefir opens extra ones when needed.
+        Every server gets its Federal Raid (wipe) when its lifetime reaches 7 days, then closes.
+        <a href="https://store.steampowered.com/news/app/4262460/view/1848557880479055" target="_blank" rel="noopener">Kefir's schedule post</a>
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>My servers</h2>
+      <form id="add-form" class="row" autocomplete="off">
+        <label class="grow">
+          <span class="small muted">Server ID (top left of the global map, or State Selection)</span>
+          <input id="add-id" name="id" placeholder="EU-0 4893" required>
+        </label>
+        <button type="submit">Add</button>
+      </form>
+
+      <details id="manual">
+        <summary>Server not tracked? Use its lifetime instead</summary>
+        <p class="small muted">
+          In game press <kbd>Esc</kbd>, exit to the main menu and read the lifetime at the bottom right, above <b>RUN</b>.
+          It counts up; the wipe happens at 7 days.
+        </p>
+        <form id="manual-form" class="row" autocomplete="off">
+          <label class="grow">
+            <span class="small muted">Name</span>
+            <input id="manual-id" placeholder="EU-0 4893">
+          </label>
+          <label><span class="small muted">Days</span><input id="manual-d" type="number" min="0" max="6" value="0" required></label>
+          <label><span class="small muted">Hours</span><input id="manual-h" type="number" min="0" max="23" value="0" required></label>
+          <label><span class="small muted">Minutes</span><input id="manual-m" type="number" min="0" max="59" value="0" required></label>
+          <button type="submit">Add</button>
+        </form>
+      </details>
+
+      <p id="form-msg" class="msg" role="status"></p>
+
+      <table id="servers" hidden>
+        <thead>
+          <tr><th>Server</th><th>Region</th><th>Lifetime</th><th>Wipes</th><th>In</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="servers-empty" class="muted">No servers yet. Add the ID of the server you play on.</p>
+    </section>
+
+    <section class="card">
+      <h2>All servers</h2>
+      <p id="list-meta" class="muted small">Loading server list…</p>
+      <div class="row filters">
+        <label class="grow">
+          <span class="small muted">Search ID or State name</span>
+          <input id="f-search" type="search" placeholder="4893, EU-0 4893, Pine Mesa">
+        </label>
+        <label>
+          <span class="small muted">Region</span>
+          <select id="f-region">
+            <option value="all">All</option>
+            <option value="EU">EU</option>
+            <option value="US">East US</option>
+          </select>
+        </label>
+        <label>
+          <span class="small muted">Type</span>
+          <select id="f-type">
+            <option value="all">All</option>
+            <option value="first-timers">First-timers</option>
+            <option value="veterans">Veterans</option>
+          </select>
+        </label>
+        <label>
+          <span class="small muted">Sort</span>
+          <select id="f-sort">
+            <option value="wipe">Wiping soonest</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </label>
+        <label class="check"><input id="f-hide-wiped" type="checkbox" checked> Hide wiped</label>
+      </div>
+      <table id="list" hidden>
+        <thead>
+          <tr><th>Server</th><th>State</th><th>Type</th><th>Lifetime</th><th>Wipes</th><th>In</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    Data: <a href="https://robrunstatus.com/" target="_blank" rel="noopener">ROB RUN Status (robrunstatus.com)</a>, CC BY 4.0,
+    and <a href="https://robrunwiki.net/servers/" target="_blank" rel="noopener">ROB RUN Wiki (robrunwiki.net)</a> server list.
+    Fan-made; not affiliated with Kefir.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

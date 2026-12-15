@@ -1,0 +1,44 @@
+name: Publish site
+
+# Rebuilds the site with a fresh copy of robrunwiki.net's server list.
+# robrunwiki itself rebuilds the list every 30 minutes, so polling more often gains nothing.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build site with fresh server list
+        run: |
+          mkdir _site
+          cp index.html app.js styles.css _site/
+          curl -fsS --retry 3 --max-time 30 -A 'robrun-wipes personal tracker (GitHub Pages)' \
+            https://robrunwiki.net/api/servers -o raw.json
+          # Fail (and keep the previous deployment) rather than publish an empty or malformed list.
+          jq -e 'if (.rows | type) == "array" and (.rows | length) > 0 then {at, rows} else error("bad list") end' \
+            raw.json > _site/servers.json
+          echo "servers in list: $(jq '.rows | length' _site/servers.json)"
+
+      - uses: actions/upload-pages-artifact@v3
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

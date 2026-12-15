@@ -31,6 +31,9 @@ jobs:
         run: |
           mkdir _site
           cp index.html app.js styles.css _site/
+          # Version the asset links so phones pick up a new deploy instead of a cached copy.
+          sed -i -E "s/(app\.js|styles\.css)\"/\1?v=${GITHUB_SHA::7}\"/" _site/index.html
+          grep -q "app.js?v=" _site/index.html && grep -q "styles.css?v=" _site/index.html
           curl -fsS --retry 3 --max-time 30 -A 'robrun-wipes personal tracker (GitHub Pages)' \
             https://robrunwiki.net/api/servers -o raw.json
           # Fail (and keep the previous deployment) rather than publish an empty or malformed list.

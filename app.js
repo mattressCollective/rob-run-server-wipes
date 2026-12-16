@@ -242,7 +242,7 @@
       if (s.name) {
         const sub = document.createElement('span');
         sub.className = 'sub';
-        sub.textContent = s.name;
+        sub.textContent = [s.name, TYPE_LABEL[s.type]].filter(Boolean).join(' · ');
         name.append(sub);
       }
       tr.append(name, cell(regionOf(s.id)));
@@ -508,10 +508,13 @@
       tr.classList.toggle('done', w.done);
 
       const id = cell(s.id);
-      const region = document.createElement('span');
-      region.className = 'sub';
-      region.textContent = regionOf(s.id);
-      id.append(region);
+      // Under the ID: region on wide screens; the type on phones, where the Type column is hidden.
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.innerHTML = '<span class="wide-only"></span><span class="mobile-inline"></span>';
+      sub.firstChild.textContent = regionOf(s.id);
+      sub.lastChild.textContent = TYPE_LABEL[s.type] ?? '';
+      id.append(sub);
 
       const when = cell(fmtWhen(s.wipe), 'num');
       when.title = fmtUtc(s.wipe);
@@ -527,6 +530,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'link track';
+      btn.dataset.id = s.id;
       act.append(btn);
 
       const inCell = cell(now < s.wipe ? fmtDurMin(s.wipe - now) : fmtAgo(s.wipe, now), 'num');
@@ -543,22 +547,80 @@
       return tr;
     }));
     table.hidden = shown.length === 0;
+    renderFresh(now);
     updateTrackButtons();
   }
 
+  const typePill = (type) => {
+    const el = document.createElement('span');
+    el.className = `pill ${type === 'veterans' ? 'pill-vet' : 'pill-ft'}`;
+    el.textContent = TYPE_LABEL[type] ?? type;
+    return el;
+  };
+
+  /** Per region: which types opened at the most recent daily slot, and the newest open server of each type. */
+  function renderFresh(now) {
+    const slots = [['eu', 'EU', 'UTC', 17], ['us', 'US', 'America/New_York', 20]];
+    for (const [key, region, tz, hour] of slots) {
+      const rows = list.rows.filter((r) => r[0].startsWith(region) && r[6]);
+
+      const bySlot = new Map();
+      for (const r of rows) {
+        const p = tzParts(r[2] * 1000, tz);
+        if (p.h !== hour || p.mi > 1) continue; // opened in the first 2 minutes of the slot
+        const day = Date.UTC(p.y, p.mo - 1, p.d);
+        if (!bySlot.has(day)) bySlot.set(day, new Set());
+        bySlot.get(day).add(r[6]);
+      }
+      const typesBox = $(`#fresh-${key}-types`);
+      typesBox.replaceChildren();
+      if (bySlot.size) {
+        const last = Math.max(...bySlot.keys());
+        const label = document.createElement('span');
+        label.className = 'muted';
+        label.textContent = `Opened at the last daily slot (${new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(last)}):`;
+        typesBox.append(label, ...[...bySlot.get(last)].sort().map(typePill));
+      }
+
+      const newestBox = $(`#fresh-${key}-newest`);
+      const newest = ['first-timers', 'veterans']
+        .map((t) => rows.filter((r) => r[6] === t && now < r[2] * 1000 + LIFETIME).reduce((a, r) => (!a || r[2] > a[2] ? r : a), null))
+        .filter(Boolean);
+      newestBox.hidden = newest.length === 0;
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = 'Newest open now';
+      newestBox.replaceChildren(label, ...newest.map((r) => {
+        const row = document.createElement('div');
+        row.className = 'fresh-row';
+        const info = document.createElement('div');
+        info.className = 'grow';
+        info.innerHTML = '<span></span><span class="sub"></span>';
+        info.firstChild.textContent = r[0];
+        info.lastChild.textContent = `${r[1] ? `${r[1]} · ` : ''}opened ${fmtAgo(r[2] * 1000, now)}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'link track';
+        btn.dataset.id = r[0];
+        row.append(typePill(r[6]), info, btn);
+        return row;
+      }));
+    }
+  }
+
   function updateTrackButtons() {
-    for (const btn of document.querySelectorAll('#list button.track')) {
-      const tracked = Boolean(findServer(btn.closest('tr').dataset.id));
+    for (const btn of document.querySelectorAll('button.track')) {
+      const tracked = Boolean(findServer(btn.dataset.id));
       btn.disabled = tracked;
       btn.innerHTML = tracked ? '✓<span class="wide-only"> Tracking</span>' : '+<span class="wide-only"> Track</span>';
       btn.title = tracked ? 'In My servers' : 'Add to My servers';
     }
   }
 
-  $('#list tbody').addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     const btn = e.target.closest('button.track');
     if (!btn || btn.disabled) return;
-    const r = listById.get(btn.closest('tr').dataset.id.toLowerCase());
+    const r = listById.get(btn.dataset.id.toLowerCase());
     if (!r || findServer(r[0])) return;
     servers.push(fromRow(r));
     saveServers();
